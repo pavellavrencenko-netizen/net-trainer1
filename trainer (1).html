@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Тренажёр настройки сетевого оборудования</title>
+<meta name="claude:search" content="Учебный тренажёр: консоль сетевого устройства в браузере. Студент вводит команды (hostname, interface, ip address, vlan), получает подсказки и автопроверку по трём заданиям для маршрутизатора и коммутатора. Похож на упрощённые лабораторные работы по сетям.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&subset=cyrillic&display=swap">
+<style>
+:root{--bg:#EEF3F2;--card:#fff;--ink:#13262F;--muted:#4F6F7B;--line:#D3E0E0;--accent:#0F7F7D;--tint:#E3F1F0;--con:#0E2A33;--con-ink:#D7EEEC;--prompt:#F2A33A;--err:#FF9C92;--ok:#0F7F7D;--bad:#B3332A;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B1A20;--card:#12262E;--ink:#E4F0F0;--muted:#9BBAC1;--line:#24404A;--accent:#3CC4C0;--tint:#17333C;--con:#06141A;--ok:#3CC4C0;--bad:#FF9C92}}
+:root[data-theme="dark"]{--bg:#0B1A20;--card:#12262E;--ink:#E4F0F0;--muted:#9BBAC1;--line:#24404A;--accent:#3CC4C0;--tint:#17333C;--con:#06141A;--ok:#3CC4C0;--bad:#FF9C92}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",Calibri,Arial,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 32px}
+h1{font-size:26px;line-height:1.2;margin:0 0 6px}
+.sub{margin:0 0 18px;color:var(--muted);max-width:68ch}
+.grid{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}
+.side{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.tabs{display:flex;gap:6px}
+.tab{flex:1;font:inherit;font-weight:600;padding:8px 0;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tab[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.tab.done::after{content:" ✓"}
+h2{font-size:17px;margin:0 0 6px}
+.card p{margin:0}
+ul.chk{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+ul.chk li{display:flex;gap:10px;align-items:flex-start}
+.mk{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:600;color:#fff}
+li.ok .mk{background:var(--ok);border-color:var(--ok)}
+li.bad .mk{background:var(--bad);border-color:var(--bad);color:#13262F}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:600;padding:9px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--card);color:var(--accent);cursor:pointer}
+.btn.main{background:var(--accent);color:#fff}
+.btn:focus-visible,.tab:focus-visible,#in:focus-visible{outline:3px solid var(--prompt);outline-offset:2px}
+#res{font-weight:600;margin-top:10px}
+#res.done{color:var(--ok)}
+#hint{background:var(--tint);border-radius:8px;padding:10px 12px;font-size:15px}
+#hint[hidden]{display:none}
+.con{background:var(--con);border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.bar{padding:8px 14px;color:var(--con-ink);opacity:.75;font-size:14px;border-bottom:1px solid rgba(255,255,255,.12)}
+#scr{height:540px;overflow-y:auto;padding:12px 14px;font:14px/1.5 "IBM Plex Mono",Consolas,"Courier New",monospace;color:var(--con-ink);cursor:text}
+.ln{white-space:pre-wrap;word-break:break-word;min-height:1.5em}
+.ln.err{color:var(--err)}
+.ln.cmd .p,.row .p{color:var(--prompt)}
+.row{display:flex;gap:8px}
+#pr{color:var(--prompt);white-space:pre}
+#in{flex:1;min-width:0;background:transparent;border:0;color:var(--con-ink);font:inherit;padding:0}
+@media (max-width:820px){.grid{grid-template-columns:1fr}#scr{height:420px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Тренажёр настройки сетевого оборудования</h1>
+<p class="sub">Выберите задание, введите команды в консоли и нажмите «Проверить». Консоль ведёт себя как настоящая консоль сетевого устройства: сокращения вроде conf t допустимы, а ? покажет список доступных команд.</p>
+<div class="grid">
+<section class="side">
+<div class="tabs" id="tabs" role="group" aria-label="Задания"></div>
+<div class="card"><h2 id="ttl"></h2><p id="txt"></p></div>
+<div class="card"><h2>Что должно получиться</h2><ul class="chk" id="chk"></ul><div id="res" aria-live="polite"></div></div>
+<div class="btns"><button class="btn main" id="bCheck">Проверить</button><button class="btn" id="bHint">Подсказка</button><button class="btn" id="bReset">Начать заново</button></div>
+<div id="hint" hidden aria-live="polite"></div>
+</section>
+<section class="con" id="con" aria-label="Консоль устройства">
+<div class="bar" id="bar"></div>
+<div id="scr"><div id="out"></div><div class="row"><span id="pr"></span><input id="in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Командная строка"></div></div>
+</section>
+</div>
+</div>
+<script>
+/*ENGINE*/
+const MASKS=["255.0.0.0","255.255.0.0","255.255.128.0","255.255.192.0","255.255.224.0","255.255.240.0","255.255.248.0","255.255.252.0","255.255.254.0","255.255.255.0","255.255.255.128","255.255.255.192","255.255.255.224","255.255.255.240","255.255.255.248","255.255.255.252"];
+const TASKS=[
+{title:"Задание 1. Первичная настройка маршрутизатора",dev:"router",host:"Router",
+ text:"Задайте маршрутизатору имя R1. На интерфейсе GigabitEthernet0/0 назначьте адрес 192.168.1.1 с маской 255.255.255.0 и включите интерфейс.",
+ checks:[
+ {l:"Имя устройства: R1",g:1,t:d=>d.host==="R1",h:"В режиме глобальной настройки задайте имя: hostname R1"},
+ {l:"Интерфейс Gi0/0: адрес 192.168.1.1/24",t:d=>{const i=d.ifs.GigabitEthernet0_0;return !!i&&i.ip==="192.168.1.1"&&i.mask==="255.255.255.0"},h:"Войдите в интерфейс командой interface g0/0, затем задайте адрес: ip address 192.168.1.1 255.255.255.0"},
+ {l:"Интерфейс Gi0/0 включён",t:d=>{const i=d.ifs.GigabitEthernet0_0;return !!i&&!i.down},h:"Находясь в настройке интерфейса g0/0, включите его: no shutdown"}]},
+{title:"Задание 2. VLAN на коммутаторе",dev:"switch",host:"Switch",
+ text:"Задайте коммутатору имя SW1. Создайте VLAN 10 с названием USERS. Порт FastEthernet0/1 сделайте access-портом и отнесите его к VLAN 10.",
+ checks:[
+ {l:"Имя устройства: SW1",g:1,t:d=>d.host==="SW1",h:"В режиме глобальной настройки: hostname SW1"},
+ {l:"Создан VLAN 10 с названием USERS",g:1,t:d=>!!d.vlans[10]&&d.vlans[10].name==="USERS",h:"В режиме глобальной настройки: vlan 10, затем name USERS"},
+ {l:"Порт Fa0/1 работает как access",t:d=>{const i=d.ifs.FastEthernet0_1;return !!i&&i.swm==="access"},h:"Войдите в порт: interface fa0/1, затем switchport mode access"},
+ {l:"Порт Fa0/1 находится во VLAN 10",t:d=>{const i=d.ifs.FastEthernet0_1;return !!i&&i.vlan==="10"},h:"В настройке порта fa0/1: switchport access vlan 10"}]},
+{title:"Задание 3. Доступ и описание интерфейса",dev:"router",host:"Router",
+ text:"Задайте маршрутизатору имя R2 и пароль привилегированного режима cisco (enable secret). На интерфейсе GigabitEthernet0/1 укажите описание LAN, адрес 10.0.0.1 с маской 255.255.255.252 и включите его.",
+ checks:[
+ {l:"Имя устройства: R2",g:1,t:d=>d.host==="R2",h:"В режиме глобальной настройки: hostname R2"},
+ {l:"Задан enable secret",g:1,t:d=>d.secret==="cisco",h:"В режиме глобальной настройки: enable secret cisco"},
+ {l:"Gi0/1: описание LAN",t:d=>{const i=d.ifs.GigabitEthernet0_1;return !!i&&i.desc==="LAN"},h:"Войдите в интерфейс: interface g0/1, затем description LAN"},
+ {l:"Gi0/1: адрес 10.0.0.1/30",t:d=>{const i=d.ifs.GigabitEthernet0_1;return !!i&&i.ip==="10.0.0.1"&&i.mask==="255.255.255.252"},h:"В настройке g0/1: ip address 10.0.0.1 255.255.255.252"},
+ {l:"Gi0/1 включён",t:d=>{const i=d.ifs.GigabitEthernet0_1;return !!i&&!i.down},h:"В настройке g0/1: no shutdown"}]}
+];
+const MODE={user:">",priv:"#",config:"(config)#",if:"(config-if)#",vlan:"(config-vlan)#"};
+const mk=T=>({T,host:T.host,mode:"user",secret:null,cur:null,vl:null,ifs:{},vlans:{1:{name:"default"}}});
+const pstr=d=>d.host+MODE[d.mode];
+const ifName=s=>{const m=/^(g|gi|gig|gigabitethernet|f|fa|fastethernet)(\d+\/\d+)$/i.exec(s);return m?(m[1][0].toLowerCase()==="g"?"GigabitEthernet":"FastEthernet")+m[2]:null};
+const key=n=>n.replace("/","_");
+const getIf=(d,n)=>d.ifs[key(n)]||(d.ifs[key(n)]={n,ip:null,mask:null,down:d.T.dev==="router",desc:null,swm:null,vlan:null});
+const okIp=s=>/^(\d{1,3})(\.\d{1,3}){3}$/.test(s)&&s.split(".").every(x=>+x<=255);
+const INV="% Invalid input detected.";
+const CMDS=[
+{m:["user"],p:["enable"],f:d=>{d.mode="priv"}},
+{m:["priv"],p:["disable"],f:d=>{d.mode="user"}},
+{m:["priv"],p:["configure","terminal"],f:(d,a,o)=>{d.mode="config";o.push(["Enter configuration commands, one per line.  End with CNTL/Z."])}},
+{m:["priv"],p:["show","running-config"],f:(d,a,o)=>showRun(d).forEach(x=>o.push([x]))},
+{m:["config"],p:["hostname","<имя>"],f:(d,a)=>{d.host=a[0]}},
+{m:["config"],p:["enable","secret","<пароль>"],f:(d,a)=>{d.secret=a[0]}},
+{m:["config"],p:["interface","<порт>"],f:(d,a,o)=>{const n=ifName(a[0]);if(!n){o.push([INV,"err"]);return}getIf(d,n);d.cur=n;d.mode="if"}},
+{m:["config"],p:["vlan","<номер>"],f:(d,a,o)=>{if(d.T.dev!=="switch"||!/^\d+$/.test(a[0])||+a[0]<1||+a[0]>4094){o.push([INV,"err"]);return}d.vl=a[0];d.vlans[a[0]]=d.vlans[a[0]]||{name:"VLAN"+a[0].padStart(4,"0")};d.mode="vlan"}},
+{m:["vlan"],p:["name","<название>"],f:(d,a)=>{d.vlans[d.vl].name=a[0]}},
+{m:["if"],p:["ip","address","<адрес>","<маска>"],f:(d,a,o)=>{if(d.T.dev!=="router"){o.push([INV,"err"]);return}if(!okIp(a[0])||!MASKS.includes(a[1])){o.push(["% Bad IP address or mask.","err"]);return}const i=getIf(d,d.cur);i.ip=a[0];i.mask=a[1]}},
+{m:["if"],p:["no","shutdown"],f:d=>{getIf(d,d.cur).down=false}},
+{m:["if"],p:["shutdown"],f:d=>{getIf(d,d.cur).down=true}},
+{m:["if"],p:["description","<текст*>"],f:(d,a)=>{getIf(d,d.cur).desc=a[0]}},
+{m:["if"],p:["switchport","mode","access"],f:(d,a,o)=>{if(d.T.dev!=="switch"){o.push([INV,"err"]);return}getIf(d,d.cur).swm="access"}},
+{m:["if"],p:["switchport","access","vlan","<номер>"],f:(d,a,o)=>{if(d.T.dev!=="switch"){o.push([INV,"err"]);return}if(!d.vlans[a[0]]){o.push(["% Access VLAN does not exist. Creating vlan "+a[0]]);d.vlans[a[0]]={name:"VLAN"+a[0].padStart(4,"0")}}getIf(d,d.cur).vlan=a[0]}},
+{m:["if"],p:["interface","<порт>"],f:(d,a,o)=>{const n=ifName(a[0]);if(!n){o.push([INV,"err"]);return}getIf(d,n);d.cur=n}},
+{m:["if","vlan"],p:["exit"],f:d=>{d.mode="config"}},
+{m:["config"],p:["exit"],f:d=>{d.mode="priv"}},
+{m:["priv"],p:["exit"],f:d=>{d.mode="user"}},
+{m:["config","if","vlan"],p:["end"],f:d=>{d.mode="priv"}}
+];
+function match(p,t){const a=[];for(let i=0;i<p.length;i++){const q=p[i];if(q[0]==="<"){if(i>=t.length)return"inc";if(q.endsWith("*>")){a.push(t.slice(i).join(" "));return{a}}a.push(t[i])}else{if(i>=t.length)return i===0?null:"inc";if(!q.startsWith(t[i].toLowerCase()))return null}}return t.length>p.length?null:{a}}
+function showRun(d){const L=["Building configuration...","","Current configuration:","!","hostname "+d.host,"!"];if(d.secret){L.push("enable secret 5 ********","!")}
+Object.keys(d.vlans).filter(v=>v!=="1").forEach(v=>{L.push("vlan "+v," name "+d.vlans[v].name,"!")});
+Object.values(d.ifs).forEach(i=>{L.push("interface "+i.n);if(i.desc)L.push(" description "+i.desc);if(d.T.dev==="router")L.push(i.ip?" ip address "+i.ip+" "+i.mask:" no ip address");if(i.swm)L.push(" switchport mode "+i.swm);if(i.vlan)L.push(" switchport access vlan "+i.vlan);if(i.down)L.push(" shutdown");L.push("!")});
+L.push("end");return L}
+function exec(d,line){const o=[],t=line.trim().split(/\s+/).filter(Boolean);if(!t.length)return o;
+if(t[t.length-1]==="?"){const pre=t.slice(0,-1);o.push(["Доступные команды:"]);CMDS.filter(c=>c.m.includes(d.mode)&&(pre.length===0||match(c.p.slice(0,pre.length),pre)&&c.p.length>pre.length)).forEach(c=>o.push(["  "+c.p.slice(pre.length).join(" ")]));return o}
+let inc=false;for(const c of CMDS){if(!c.m.includes(d.mode))continue;const r=match(c.p,t);if(r==="inc"){inc=true;continue}if(r){c.f(d,r.a,o);return o}}
+o.push([inc?"% Incomplete command.":INV,"err"]);return o}
+function hintFor(d){const c=d.T.checks.find(c=>!c.t(d));if(!c)return"Все пункты уже выполнены. Нажмите «Проверить».";
+if(d.mode==="user")return"Вы в пользовательском режиме (приглашение заканчивается на >). Перейдите в привилегированный: enable";
+if(d.mode==="priv")return"Перейдите в режим глобальной настройки: configure terminal (или conf t)";
+return(c.g&&(d.mode==="if"||d.mode==="vlan")?"Сначала вернитесь на уровень выше командой exit. ":"")+c.h}
+/*END*/
+const $=id=>document.getElementById(id);
+let ti=0,d,hist=[],hp=0;const doneSet=new Set();
+function print(t,c){const e=document.createElement("div");e.className="ln "+(c||"");e.textContent=t;$("out").appendChild(e);$("scr").scrollTop=1e9}
+function setPrompt(){$("pr").textContent=pstr(d)}
+function neutral(){$("res").textContent="";$("res").className="";document.querySelectorAll("#chk li").forEach(li=>{li.className="";li.firstChild.textContent=""})}
+function load(i){ti=i;const T=TASKS[i];d=mk(T);hist=[];hp=0;
+$("out").textContent="";$("ttl").textContent=T.title;$("txt").textContent=T.text;
+$("bar").textContent="Консоль устройства: "+(T.dev==="router"?"маршрутизатор":"коммутатор");
+$("chk").innerHTML="";T.checks.forEach(c=>{const li=document.createElement("li");li.innerHTML='<span class="mk"></span><span></span>';li.lastChild.textContent=c.l;$("chk").appendChild(li)});
+$("hint").hidden=true;neutral();
+document.querySelectorAll(".tab").forEach((b,k)=>{b.setAttribute("aria-pressed",k===i);b.classList.toggle("done",doneSet.has(k))});
+print("Устройство готово к работе. Нажмите Enter и введите команды.");print("Подсказка: начните с enable. Знак ? покажет доступные команды.");setPrompt();$("in").focus()}
+TASKS.forEach((T,k)=>{const b=document.createElement("button");b.className="tab";b.textContent="Задание "+(k+1);b.onclick=()=>load(k);$("tabs").appendChild(b)});
+$("in").addEventListener("keydown",e=>{
+if(e.key==="Enter"){const v=$("in").value;const p=pstr(d);const row=document.createElement("div");row.className="ln cmd";row.innerHTML='<span class="p"></span><span></span>';row.firstChild.textContent=p+" ";row.lastChild.textContent=v;$("out").appendChild(row);
+if(v.trim()){hist.push(v);hp=hist.length}exec(d,v).forEach(x=>print(x[0],x[1]));$("in").value="";setPrompt();$("scr").scrollTop=1e9}
+else if(e.key==="ArrowUp"){if(hp>0){hp--;$("in").value=hist[hp];e.preventDefault()}}
+else if(e.key==="ArrowDown"){if(hp<hist.length-1){hp++;$("in").value=hist[hp]}else{hp=hist.length;$("in").value=""}e.preventDefault()}});
+$("scr").addEventListener("click",()=>{if(!getSelection().toString())$("in").focus()});
+$("bCheck").onclick=()=>{let n=0;const T=d.T;document.querySelectorAll("#chk li").forEach((li,k)=>{const ok=T.checks[k].t(d);n+=ok;li.className=ok?"ok":"bad";li.firstChild.textContent=ok?"✓":"✗"});
+const r=$("res");if(n===T.checks.length){r.textContent="Все пункты выполнены. Задание пройдено.";r.className="done";doneSet.add(ti);document.querySelectorAll(".tab")[ti].classList.add("done");$("hint").hidden=true}
+else{r.textContent="Выполнено "+n+" из "+T.checks.length+". Нажмите «Подсказка», если не ясно, что делать дальше.";r.className=""}};
+$("bHint").onclick=()=>{$("hint").hidden=false;$("hint").textContent=hintFor(d)};
+$("bReset").onclick=()=>load(ti);
+load(0);
+</script>
+</body>
+</html>
